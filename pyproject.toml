@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=77", "setuptools-scm>=8"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ultraheat_api"
+dynamic = ["version"]
+description = "Reading usage data from the Landys & Gyr Ultraheat heat meter unit"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "vpathuis" }]
+requires-python = ">=3.11"
+dependencies = ["serialx"]
+
+[project.urls]
+Homepage = "https://github.com/vpathuis/ultraheat"
+
+[tool.setuptools]
+packages = ["ultraheat_api"]
+
+[tool.setuptools_scm]
+# The version is the git tag (v0.7.0 -> 0.7.0). Anything after a tag, such as a branch a
+# user installs to test, gets a number like 0.7.1.dev3+g1a2b3c4.
+fallback_version = "0"  # without git, for example from a zip file
