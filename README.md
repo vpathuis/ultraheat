@@ -90,3 +90,10 @@ F(**error_number**)9.20(**device_number**)6.35(**measurement_period_minutes**\*m
 6.26.1()6.26.4()6.26.5()  
 6.26.1\*01()6.26.4\*01()6.26.5\*01()0.0(66153690)  
 !
+
+## Releasing
+
+1. Raise `version` in `pyproject.toml` through a pull request.
+2. Create a GitHub release with the tag `v<version>`, for example `v0.6.2`.
+
+The Publish workflow then runs the tests, builds the package and publishes it to PyPI.

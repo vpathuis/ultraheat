@@ -31,3 +31,20 @@ jobs:
       - run: pip install . pytest
 
       - run: python -m pytest -q
+
+      - name: Build the package
+        if: matrix.python-version == '3.15'
+        run: |
+          pip install build twine
+          python -m build
+          twine check --strict dist/*
+
+  # One fixed name for branch protection, whatever Python versions the matrix has
+  all-tests:
+    name: All tests
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: '[ "${{ needs.test.result }}" = "success" ]'

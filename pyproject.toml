@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ultraheat_api"
+version = "0.6.1"
+description = "Reading usage data from the Landys & Gyr Ultraheat heat meter unit"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "vpathuis" }]
+requires-python = ">=3.11"
+dependencies = ["serialx"]
+
+[project.urls]
+Homepage = "https://github.com/vpathuis/ultraheat"
+
+[tool.setuptools]
+packages = ["ultraheat_api"]

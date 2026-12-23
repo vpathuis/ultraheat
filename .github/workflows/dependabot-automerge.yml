@@ -1,0 +1,72 @@
+# Merges a Dependabot pull request on its own once Tests is green on it, for patch
+# and minor updates. A major, or a pull request someone pushed a commit to, stays open.
+#
+# This workflow starts only after Tests has finished on the pull request, merges only
+# on a green result, and never checks out code from the pull request. It releases
+# nothing: that takes a GitHub release (see publish.yml).
+name: Dependabot auto-merge
+
+on:
+  workflow_run:
+    workflows: ["Tests"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      # Regex of dependency names that are never merged on their own (empty = none)
+      EXCLUDE: ""
+      MERGE_METHOD: "--squash"
+    steps:
+      - name: Check and merge
+        run: |
+          set -euo pipefail
+          skip() { echo "Not merged: $1"; exit 0; }
+
+          IFS=$'\t' read -r number state author head < <(gh pr view "$BRANCH" \
+            --json number,state,author,headRefOid \
+            --jq '[.number, .state, .author.login, .headRefOid] | @tsv')
+          [ "$state" = "OPEN" ] || skip "PR #$number is $state"
+          [ "$author" = "app/dependabot" ] || skip "PR #$number is not from Dependabot"
+          [ "$head" = "$SHA" ] || skip "PR #$number has commits newer than the tested one"
+
+          [ "$(gh api "repos/$GH_REPO/commits/$SHA" --jq '.author.login // ""')" = "dependabot[bot]" ] \
+            || skip "the latest commit is not from Dependabot"
+          message=$(gh api "repos/$GH_REPO/commits/$SHA" --jq '.commit.message')
+
+          # Without an update type (such as a security update of an indirect
+          # dependency), compare the versions in the "Bump(s)/Updates ... from X to Y" lines.
+          if ! grep -q 'update-type: version-update:semver-' <<<"$message"; then
+            pairs=$(grep -E '^(Bump|Bumps|Updates) ' <<<"$message" \
+              | grep -oE 'from v?[0-9][^ ]* to v?[0-9][^ ]*' || true)
+            [ -n "$pairs" ] || skip "no update type and no versions in the commit message"
+            while read -r _ old _ new; do
+              IFS=. read -r old1 old2 _ <<<"${old#v}"
+              IFS=. read -r new1 new2 _ <<<"${new#v}"
+              [ "$old1" = "$new1" ] || skip "$old to $new is a major update"
+              [ "$old1" != "0" ] || [ "$old2" = "$new2" ] || skip "$old to $new is a 0.x update"
+            done <<<"$pairs"
+          fi
+          if grep -q 'update-type: version-update:semver-major' <<<"$message"; then
+            skip "contains a major update"
+          fi
+          if [ -n "$EXCLUDE" ] && grep -Eq "dependency-name: ($EXCLUDE)" <<<"$message"; then
+            skip "contains an excluded dependency"
+          fi
+
+          gh pr merge "$number" $MERGE_METHOD --match-head-commit "$SHA"
+          echo "PR #$number merged."
