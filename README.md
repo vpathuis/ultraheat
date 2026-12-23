@@ -91,9 +91,22 @@ F(**error_number**)9.20(**device_number**)6.35(**measurement_period_minutes**\*m
 6.26.1\*01()6.26.4\*01()6.26.5\*01()0.0(66153690)  
 !
 
+## Testing a branch
+
+A change that needs a real meter can be tried before it is released:
+
+```
+pip install git+https://github.com/vpathuis/ultraheat.git@<branch>
+```
+
 ## Releasing
 
-1. Raise `version` in `pyproject.toml` through a pull request.
-2. Create a GitHub release with the tag `v<version>`, for example `v0.6.2`.
+The tag is the version; there is no version number to edit.
 
-The Publish workflow then runs the tests, builds the package and publishes it to PyPI.
+1. Create a GitHub release with a new tag on `main`, for example `v0.7.0`.
+2. The Publish workflow runs the tests, publishes to [TestPyPI](https://test.pypi.org/project/ultraheat-api/), and
+   installs and tests the package from there.
+3. It then waits. Approve it under Actions to publish the same files to [PyPI](https://pypi.org/project/ultraheat-api/).
+
+A version number can be used only once on TestPyPI. For a trial, use a tag such as `v0.7.0rc1` and tick
+"Set as a pre-release": that goes to TestPyPI only.
